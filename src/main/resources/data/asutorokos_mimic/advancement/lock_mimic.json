@@ -1,0 +1,23 @@
+{
+  "parent": "asutorokos_mimic:root",
+  "display": {
+    "icon": {
+      "id": "asutorokos_mimic:mimic_lock"
+    },
+    "title": {
+      "translate": "advancement.asutorokos_mimic.lock_mimic.title"
+    },
+    "description": {
+      "translate": "advancement.asutorokos_mimic.lock_mimic.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "locked": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

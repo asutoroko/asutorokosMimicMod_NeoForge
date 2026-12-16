@@ -9,20 +9,46 @@
   "block.asutorokos_mimic.mimic_spawner": "Mimic Spawner",
 
   "entity.asutorokos_mimic.mimic": "Mimic",
+  "entity.asutorokos_mimic.mimic.chest": "Chest Mimic",
+  "entity.asutorokos_mimic.mimic.barrel": "Barrel Mimic",
+  "entity.asutorokos_mimic.mimic.trapped_chest": "Trapped Chest Mimic",
+  "entity.asutorokos_mimic.mimic.ender_chest": "Ender Chest Mimic",
 
   "container.asutorokos_mimic.mimic": "Chest",
+  "container.asutorokos_mimic.mimic.chest": "Chest",
+  "container.asutorokos_mimic.mimic.barrel": "Barrel",
+  "container.asutorokos_mimic.mimic.trapped_chest": "Trapped Chest",
+  "container.asutorokos_mimic.mimic.ender_chest": "Ender Chest",
+
   "container.asutorokos_mimic.tamed_mimic": "Tamed Mimic",
+  "container.asutorokos_mimic.tamed_mimic.chest": "Tamed Chest Mimic",
+  "container.asutorokos_mimic.tamed_mimic.barrel": "Tamed Barrel Mimic",
+  "container.asutorokos_mimic.tamed_mimic.trapped_chest": "Tamed Trapped Mimic",
+  "container.asutorokos_mimic.tamed_mimic.ender_chest": "Tamed Ender Mimic",
 
   "message.asutorokos_mimic.no_open_standing": "Only sitting mimics may be opened.",
   "message.asutorokos_mimic.locked_cannot_tame": "A locked mimic cannot be tamed.",
-  "message.asutorokos_mimic.heart_awakening": "The chest shudders with an eerie heartbeat...",
-  "message.asutorokos_mimic.heart_already_converting": "This chest is already awakening.",
-  "message.asutorokos_mimic.heart_single_chest_only": "Mimic Heart can only be used on a single chest.",
+  "message.asutorokos_mimic.heart_awakening": "The container shudders with an eerie heartbeat...",
+  "message.asutorokos_mimic.heart_already_converting": "This container is already awakening.",
+  "message.asutorokos_mimic.heart_single_chest_only": "Mimic Heart can only be used on a single chest, barrel, trapped chest, or ender chest.",
   "message.asutorokos_mimic.not_owner": "This mimic belongs to someone else.",
 
   "tooltip.asutorokos_mimic.mimic_key": "Right-click an unlocked wild Mimic to tame it into a portable storage companion.",
   "tooltip.asutorokos_mimic.mimic_lock": "Right-click a wild Mimic to lock its mouth shut so you can safely loot it (it may try to flee!).",
-  "tooltip.asutorokos_mimic.mimic_heart": "Shift + Right-click a single chest to transform it into a Mimic after 4 seconds.",
+  "tooltip.asutorokos_mimic.mimic_heart": "Shift + Right-click a single chest, barrel, trapped chest, or ender chest to awaken a Mimic after 4 seconds.",
+
+  "advancement.asutorokos_mimic.root.title": "Asutoroko's Mimic Mod",
+  "advancement.asutorokos_mimic.root.desc": "Not every treasure chest is what it seems.",
+  "advancement.asutorokos_mimic.kill_mimic.title": "That Chest Looks Funny",
+  "advancement.asutorokos_mimic.kill_mimic.desc": "Slay your first Mimic.",
+  "advancement.asutorokos_mimic.lock_mimic.title": "Shut Your Trap",
+  "advancement.asutorokos_mimic.lock_mimic.desc": "Clamp a wild Mimic's jaws shut with a Mimic Lock.",
+  "advancement.asutorokos_mimic.tame_mimic.title": "Portable Hoarder",
+  "advancement.asutorokos_mimic.tame_mimic.desc": "Tame a Mimic using a Mimic Key.",
+  "advancement.asutorokos_mimic.awaken_mimic.title": "Awaken the Greed",
+  "advancement.asutorokos_mimic.awaken_mimic.desc": "Use a Mimic Heart to awaken a chest, barrel, trapped chest, or ender chest.",
+  "advancement.asutorokos_mimic.kill_ender_mimic.title": "Jaws of the Void",
+  "advancement.asutorokos_mimic.kill_ender_mimic.desc": "Defeat a teleporting Ender Chest Mimic.",
 
   "config.jade.plugin_asutorokos_mimic.mimic_disguise": "Mimic Stealth Disguise"
 }

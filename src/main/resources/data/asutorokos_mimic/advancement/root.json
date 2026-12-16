@@ -1,0 +1,48 @@
+{
+  "display": {
+    "icon": {
+      "id": "asutorokos_mimic:mimic_heart"
+    },
+    "title": {
+      "translate": "advancement.asutorokos_mimic.root.title"
+    },
+    "description": {
+      "translate": "advancement.asutorokos_mimic.root.desc"
+    },
+    "background": "minecraft:textures/block/dark_oak_planks.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "kill_any_mimic": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "asutorokos_mimic:mimic"
+        }
+      }
+    },
+    "get_mimic_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "asutorokos_mimic:mimic_lock",
+              "asutorokos_mimic:mimic_key",
+              "asutorokos_mimic:mimic_heart"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill_any_mimic",
+      "get_mimic_item"
+    ]
+  ]
+}

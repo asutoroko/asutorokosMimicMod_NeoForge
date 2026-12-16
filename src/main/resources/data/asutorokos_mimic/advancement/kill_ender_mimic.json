@@ -1,0 +1,23 @@
+{
+  "parent": "asutorokos_mimic:kill_mimic",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_chest"
+    },
+    "title": {
+      "translate": "advancement.asutorokos_mimic.kill_ender_mimic.title"
+    },
+    "description": {
+      "translate": "advancement.asutorokos_mimic.kill_ender_mimic.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "killed_ender": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

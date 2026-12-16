@@ -1,7 +1,9 @@
 package dev.iku.mimic.item;
 
 import dev.iku.mimic.config.MimicConfig;
+import dev.iku.mimic.entity.MimicVariant;
 import dev.iku.mimic.event.MimicConversionManager;
+import dev.iku.mimic.util.MimicContainerHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -15,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -38,10 +39,7 @@ public class MimicHeartItem extends Item {
         BlockPos pos = context.getClickedPos();
         BlockState state = level.getBlockState(pos);
 
-        if (!state.is(Blocks.CHEST)) {
-            return super.useOn(context);
-        }
-
+        // Give helpful feedback if player clicked a double chest
         if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
             if (!level.isClientSide()) {
                 player.displayClientMessage(Component.translatable("message.asutorokos_mimic.heart_single_chest_only"), true);
@@ -49,9 +47,15 @@ public class MimicHeartItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
 
+        // Mimic Heart can awaken Chests (incl. modded), Barrels, Trapped Chests, AND Ender Chests!
+        MimicVariant variant = MimicContainerHelper.detectVariant(state, true, true, true);
+        if (variant == null) {
+            return super.useOn(context);
+        }
+
         if (level instanceof ServerLevel serverLevel) {
             int delayTicks = MimicConfig.getMimicHeartDelayTicks();
-            if (!MimicConversionManager.scheduleConversion(serverLevel, pos, delayTicks)) {
+            if (!MimicConversionManager.scheduleConversion(serverLevel, pos, delayTicks, variant, player.getUUID())) {
                 player.displayClientMessage(Component.translatable("message.asutorokos_mimic.heart_already_converting"), true);
                 return InteractionResult.FAIL;
             }

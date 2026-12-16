@@ -20,6 +20,10 @@ public class MimicMenu extends AbstractContainerMenu {
         return new MimicMenu(ModMenus.EVIL_MIMIC.get(), containerId, playerInventory, new SimpleContainer(CONTAINER_SLOTS));
     }
 
+    public static MimicMenu createEnder(int containerId, Inventory playerInventory) {
+        return new MimicMenu(ModMenus.ENDER_MIMIC.get(), containerId, playerInventory, new SimpleContainer(CONTAINER_SLOTS));
+    }
+
     public static MimicMenu createTamed(int containerId, Inventory playerInventory) {
         return new MimicMenu(ModMenus.TAMED_MIMIC.get(), containerId, playerInventory, new SimpleContainer(CONTAINER_SLOTS));
     }

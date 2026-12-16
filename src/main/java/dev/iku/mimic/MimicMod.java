@@ -17,7 +17,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
@@ -39,7 +38,6 @@ public class MimicMod {
         modContainer.registerConfig(ModConfig.Type.CLIENT, MimicConfig.CLIENT_SPEC);
 
         NeoForge.EVENT_BUS.addListener(this::onLevelTick);
-        NeoForge.EVENT_BUS.addListener(this::onServerStopping);
     }
 
     public static ResourceLocation id(String path) {
@@ -54,9 +52,5 @@ public class MimicMod {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             MimicConversionManager.tick(serverLevel);
         }
-    }
-
-    private void onServerStopping(ServerStoppingEvent event) {
-        MimicConversionManager.clear();
     }
 }

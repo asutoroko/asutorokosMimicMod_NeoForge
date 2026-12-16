@@ -1,15 +1,17 @@
 package dev.iku.mimic.worldgen;
 
+import dev.iku.mimic.block.MimicSpawnerBlock;
 import dev.iku.mimic.config.MimicConfig;
+import dev.iku.mimic.entity.MimicVariant;
 import dev.iku.mimic.registry.ModBlocks;
+import dev.iku.mimic.util.MimicContainerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 public final class StructureMimicHelper {
@@ -17,38 +19,46 @@ public final class StructureMimicHelper {
     }
 
     /**
-     * Places a temporary invisible MimicSpawnerBlock above a newly placed structure chest
-     * if its loot table is in the configured allowlist.
+     * Places a temporary invisible MimicSpawnerBlock above a newly placed structure container
+     * (chest, barrel, or compatible modded container) if its loot table is in the configured allowlist.
      *
-     * @param level     The level accessor during structure generation.
-     * @param chestPos  The position of the chest block itself.
-     * @param lootTable The chest's loot table key.
+     * Note: Trapped Chests are NEVER scheduled here — Trapped Chest Mimics are strictly player-awakened via Mimic Heart.
      */
     public static void tryScheduleSpawnerAboveChest(
             ServerLevelAccessor level,
-            BlockPos chestPos,
+            BlockPos containerPos,
             ResourceKey<LootTable> lootTable
     ) {
         if (!MimicConfig.isLootTableAllowed(lootTable)) {
             return;
         }
 
-        BlockState chestState = level.getBlockState(chestPos);
-        if (!chestState.is(Blocks.CHEST)) {
-            return;
-        }
-        if (chestState.hasProperty(ChestBlock.TYPE) && chestState.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+        BlockState containerState = level.getBlockState(containerPos);
+        // allowTrapped = false, allowEnder = false: strictly never auto-replace trapped/ender chests!
+        MimicVariant detected = MimicContainerHelper.detectVariant(
+                containerState,
+                false,
+                false,
+                MimicConfig.isEnableBarrelMimicSpawns()
+        );
+        if (detected == null) {
             return;
         }
 
-        BlockPos markerPos = chestPos.above();
+        BlockPos markerPos = containerPos.above();
         BlockState aboveState = level.getBlockState(markerPos);
+        boolean isWater = aboveState.is(Blocks.WATER);
         if (aboveState.isAir()
                 || aboveState.is(Blocks.STRUCTURE_BLOCK)
                 || aboveState.is(Blocks.VINE)
-                || aboveState.is(Blocks.CAVE_AIR)) {
+                || aboveState.is(Blocks.CAVE_AIR)
+                || isWater) {
             Block spawnerBlock = ModBlocks.MIMIC_SPAWNER.get();
-            level.setBlock(markerPos, spawnerBlock.defaultBlockState(), Block.UPDATE_ALL);
+            boolean enderCandidate = BuiltInLootTables.END_CITY_TREASURE.equals(lootTable);
+            BlockState markerState = spawnerBlock.defaultBlockState()
+                    .setValue(MimicSpawnerBlock.WATERLOGGED, isWater)
+                    .setValue(MimicSpawnerBlock.ENDER_CANDIDATE, enderCandidate);
+            level.setBlock(markerPos, markerState, Block.UPDATE_ALL);
             level.scheduleTick(markerPos, spawnerBlock, 1);
         }
     }

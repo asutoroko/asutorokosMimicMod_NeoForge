@@ -9,20 +9,46 @@
   "block.asutorokos_mimic.mimic_spawner": "模仿者生成标记",
 
   "entity.asutorokos_mimic.mimic": "模仿者",
+  "entity.asutorokos_mimic.mimic.chest": "宝箱怪",
+  "entity.asutorokos_mimic.mimic.barrel": "木桶怪",
+  "entity.asutorokos_mimic.mimic.trapped_chest": "陷阱箱怪",
+  "entity.asutorokos_mimic.mimic.ender_chest": "末影箱怪",
 
   "container.asutorokos_mimic.mimic": "箱子",
+  "container.asutorokos_mimic.mimic.chest": "箱子",
+  "container.asutorokos_mimic.mimic.barrel": "木桶",
+  "container.asutorokos_mimic.mimic.trapped_chest": "陷阱箱",
+  "container.asutorokos_mimic.mimic.ender_chest": "末影箱",
+
   "container.asutorokos_mimic.tamed_mimic": "驯服的模仿者",
+  "container.asutorokos_mimic.tamed_mimic.chest": "驯服的宝箱怪",
+  "container.asutorokos_mimic.tamed_mimic.barrel": "驯服的木桶怪",
+  "container.asutorokos_mimic.tamed_mimic.trapped_chest": "驯服的陷阱箱怪",
+  "container.asutorokos_mimic.tamed_mimic.ender_chest": "驯服的末影箱怪",
 
   "message.asutorokos_mimic.no_open_standing": "模仿者只能在坐下伪装时打开。",
   "message.asutorokos_mimic.locked_cannot_tame": "锁定状态的模仿者无法被驯服。",
-  "message.asutorokos_mimic.heart_awakening": "箱子发出诡异的心跳，正在发生异变……",
-  "message.asutorokos_mimic.heart_already_converting": "这个箱子已经在转化中了。",
-  "message.asutorokos_mimic.heart_single_chest_only": "模仿者之心只能对单个箱子使用。",
+  "message.asutorokos_mimic.heart_awakening": "容器发出诡异的心跳，正在发生异变……",
+  "message.asutorokos_mimic.heart_already_converting": "这个容器已经在转化中了。",
+  "message.asutorokos_mimic.heart_single_chest_only": "模仿者之心只能对单个箱子、木桶、陷阱箱或末影箱使用。",
   "message.asutorokos_mimic.not_owner": "这只模仿者不属于你。",
 
-  "tooltip.asutorokos_mimic.mimic_key": "右键未锁定的野生模仿者即可驯服，驯服后可跟随并坐下作为便携箱子。",
+  "tooltip.asutorokos_mimic.mimic_key": "右键未锁定的野生模仿者即可驯服，驯服后可跟随、喂食修补并坐下作为便携储物。",
   "tooltip.asutorokos_mimic.mimic_lock": "右键野生模仿者锁住它的嘴并安全取物（取物时有几率惊慌逃跑）。",
-  "tooltip.asutorokos_mimic.mimic_heart": "潜行右键单个箱子，4 秒后将其转化为模仿者。",
+  "tooltip.asutorokos_mimic.mimic_heart": "潜行右键单个箱子、木桶、陷阱箱或末影箱，4 秒后将其转化为对应变体的模仿者。",
+
+  "advancement.asutorokos_mimic.root.title": "Asutoroko 的宝箱怪",
+  "advancement.asutorokos_mimic.root.desc": "并非每一只宝箱都安分守己。",
+  "advancement.asutorokos_mimic.kill_mimic.title": "这箱子不太对劲",
+  "advancement.asutorokos_mimic.kill_mimic.desc": "首次击杀一只模仿者。",
+  "advancement.asutorokos_mimic.lock_mimic.title": "闭嘴吧你",
+  "advancement.asutorokos_mimic.lock_mimic.desc": "使用模仿者之锁锁住野生模仿者的嘴。",
+  "advancement.asutorokos_mimic.tame_mimic.title": "移动百宝箱",
+  "advancement.asutorokos_mimic.tame_mimic.desc": "使用模仿者钥匙驯服一只模仿者。",
+  "advancement.asutorokos_mimic.awaken_mimic.title": "唤醒贪婪",
+  "advancement.asutorokos_mimic.awaken_mimic.desc": "使用模仿者之心转化箱子、木桶、陷阱箱或末影箱。",
+  "advancement.asutorokos_mimic.kill_ender_mimic.title": "虚空之颚",
+  "advancement.asutorokos_mimic.kill_ender_mimic.desc": "击败一只会瞬移的末影箱怪。",
 
   "config.jade.plugin_asutorokos_mimic.mimic_disguise": "模仿者潜伏伪装"
 }

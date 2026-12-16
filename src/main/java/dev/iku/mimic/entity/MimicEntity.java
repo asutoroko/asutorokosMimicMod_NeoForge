@@ -11,9 +11,12 @@ import dev.iku.mimic.entity.goal.TamedFollowGoal;
 import dev.iku.mimic.menu.MimicMenu;
 import dev.iku.mimic.registry.ModItems;
 import dev.iku.mimic.registry.ModMenus;
+import dev.iku.mimic.util.MimicAdvancements;
+import dev.iku.mimic.util.MimicContainerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +25,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -35,6 +39,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,16 +59,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -101,6 +110,10 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
             SynchedEntityData.defineId(MimicEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STEALTH_FACING =
             SynchedEntityData.defineId(MimicEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> VARIANT =
+            SynchedEntityData.defineId(MimicEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DISGUISED_BLOCK =
+            SynchedEntityData.defineId(MimicEntity.class, EntityDataSerializers.STRING);
 
     // Cached GeckoLib 4 RawAnimations matching assets/asutorokos_mimic/animations/mimic.animation.json
     private static final RawAnimation ANIM_ATTACK = RawAnimation.begin().thenPlayAndHold("animation.mimic.attack");
@@ -133,6 +146,7 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
     private int playerLookTicks = 0;
     private int scaredTicks = 0;
     private int angryNoTargetTicks = 0;
+    private int enderBlinkCooldown = 0;
     private int openViewerCount = 0;
     private boolean hasAlreadyGeneratedLoot = false;
     private boolean hasBeenEmptied = false;
@@ -146,14 +160,31 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 60.0D)
                 .add(Attributes.ATTACK_DAMAGE, 14.0D)
+                .add(Attributes.ATTACK_KNOCKBACK, 0.25D)
+                .add(Attributes.ARMOR, 0.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.55D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D);
     }
 
     public void applyConfigAttributes() {
-        double maxHealth = MimicConfig.getMimicMaxHealth();
-        double attackDamage = MimicConfig.getMimicAttackDamage();
+        MimicVariant variant = this.getVariant();
+        double baseHealth = MimicConfig.getMimicMaxHealth();
+        double baseDamage = MimicConfig.getMimicAttackDamage();
+
+        double maxHealth = switch (variant) {
+            case BARREL -> baseHealth + 15.0D;
+            case ENDER_CHEST -> baseHealth + 20.0D;
+            default -> baseHealth;
+        };
+        double attackDamage = variant == MimicVariant.ENDER_CHEST ? baseDamage + 2.0D : baseDamage;
+        double armor = switch (variant) {
+            case BARREL -> 6.0D;
+            case ENDER_CHEST -> 4.0D;
+            case TRAPPED_CHEST -> 2.0D;
+            default -> 0.0D;
+        };
+        double attackKnockback = variant == MimicVariant.BARREL ? 1.35D : 0.25D;
 
         AttributeInstance healthAttr = this.getAttribute(Attributes.MAX_HEALTH);
         if (healthAttr != null && healthAttr.getBaseValue() != maxHealth) {
@@ -165,6 +196,18 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         if (damageAttr != null && damageAttr.getBaseValue() != attackDamage) {
             damageAttr.setBaseValue(attackDamage);
         }
+
+        AttributeInstance armorAttr = this.getAttribute(Attributes.ARMOR);
+        if (armorAttr != null) {
+            armorAttr.setBaseValue(armor);
+        }
+
+        AttributeInstance kbAttr = this.getAttribute(Attributes.ATTACK_KNOCKBACK);
+        if (kbAttr != null) {
+            kbAttr.setBaseValue(attackKnockback);
+        }
+
+        this.xpReward = variant == MimicVariant.ENDER_CHEST ? 30 : 15;
     }
 
     @Nullable
@@ -192,6 +235,8 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         builder.define(UP_DOWN_TICK, 0);
         builder.define(OPEN_CLOSE_TICK, 0);
         builder.define(STEALTH_FACING, Direction.NORTH.get2DDataValue());
+        builder.define(VARIANT, MimicVariant.CHEST.getId());
+        builder.define(DISGUISED_BLOCK, "minecraft:chest");
     }
 
     @Override
@@ -220,7 +265,7 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
     public void tick() {
         super.tick();
 
-        // Keep disguised Mimics strictly aligned to the cardinal chest grid on both client and server
+        // Keep disguised Mimics strictly aligned to the cardinal container grid on both client and server
         if (this.isStealthRaw()) {
             float yaw = this.getStealthFacing().toYRot();
             this.setYRot(yaw);
@@ -231,6 +276,21 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
             this.yHeadRotO = yaw;
             this.setXRot(0.0F);
             this.xRotO = 0.0F;
+        }
+
+        // Client-side ambient particles for Ender Chest Mimic (matches real Ender Chest portal particles!)
+        if (this.level().isClientSide() && this.getVariant() == MimicVariant.ENDER_CHEST) {
+            if (this.random.nextInt(this.isStealthRaw() ? 4 : 2) == 0) {
+                int j = this.random.nextInt(2) * 2 - 1;
+                int k = this.random.nextInt(2) * 2 - 1;
+                double px = this.getX() + 0.25D * j;
+                double py = this.getY() + this.random.nextFloat() * 0.9D;
+                double pz = this.getZ() + 0.25D * k;
+                double vx = this.random.nextFloat() * j * 0.6D;
+                double vy = (this.random.nextFloat() - 0.5D) * 0.125D;
+                double vz = this.random.nextFloat() * k * 0.6D;
+                this.level().addParticle(ParticleTypes.PORTAL, px, py, pz, vx, vy, vz);
+            }
         }
 
         if (!this.level().isClientSide()) {
@@ -245,6 +305,9 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
             }
             if (this.scaredTicks > 0) {
                 this.scaredTicks--;
+            }
+            if (this.enderBlinkCooldown > 0) {
+                this.enderBlinkCooldown--;
             }
 
             // Trigger ambush after the player peeks into a wild disguised Mimic
@@ -269,13 +332,37 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
                         }
                         victim.hurtMarked = true;
                         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                                SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.HOSTILE, 0.9F, 0.85F);
+                                SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.HOSTILE, 0.95F, 0.85F);
+
+                        // Trapped Chest Mimic signature mechanic: Redstone Shock Burst!
+                        if (this.getVariant() == MimicVariant.TRAPPED_CHEST) {
+                            this.triggerTrappedRedstoneBurst(victim);
+                        }
+                    }
+                }
+            }
+
+            // Ender Chest Mimic signature combat mechanic: short-range blink teleport during chase
+            if (this.getVariant() == MimicVariant.ENDER_CHEST
+                    && this.isAngry()
+                    && this.hasTarget()
+                    && this.enderBlinkCooldown <= 0
+                    && this.getAttackTick() == 0) {
+                LivingEntity target = this.getTarget();
+                if (target != null) {
+                    double distSq = this.distanceToSqr(target);
+                    if (distSq >= 25.0D && distSq <= 400.0D) { // 5 to 20 blocks
+                        if (this.tryBlinkNearTarget(target)) {
+                            this.enderBlinkCooldown = 75;
+                        } else {
+                            this.enderBlinkCooldown = 25;
+                        }
                     }
                 }
             }
 
             // Calm down if angry with no valid target for 3 seconds (prevents soft-locking in angry state)
-            if (this.entityData.get(IS_ANGRY)) {
+            if (this.isAngryRaw()) {
                 if (this.hasTarget()) {
                     this.angryNoTargetTicks = 0;
                 } else {
@@ -297,7 +384,7 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
                 this.setStealth(true);
             }
 
-            // Wild Mimics get tired of wandering and disguise themselves as a chest
+            // Wild Mimics get tired of wandering and disguise themselves
             if (!this.isAngryRaw() && !this.isStealthRaw() && !this.isTamed() && !this.isLocked()
                     && this.getAttackTick() == 0 && this.getUpDownTick() == 0 && this.playerLookTicks == 0
                     && this.getRandom().nextInt(BORED_OF_WANDERING_CHANCE) == 0) {
@@ -331,6 +418,77 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         }
     }
 
+    private void triggerTrappedRedstoneBurst(Player primaryVictim) {
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        float shockDmg = (float) MimicConfig.getTrappedShockDamage();
+        AABB blastBox = this.getBoundingBox().inflate(3.5D);
+        for (LivingEntity nearby : serverLevel.getEntitiesOfClass(LivingEntity.class, blastBox)) {
+            if (nearby == this || nearby.isSpectator()) {
+                continue;
+            }
+            if (nearby instanceof Player p && p.isCreative()) {
+                continue;
+            }
+            if (shockDmg > 0.0F) {
+                nearby.hurt(this.damageSources().magic(), shockDmg);
+            }
+            nearby.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            nearby.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0));
+        }
+
+        serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(),
+                SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.HOSTILE, 1.0F, 0.7F);
+        serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(),
+                SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.45F, 1.65F);
+        serverLevel.sendParticles(
+                DustParticleOptions.REDSTONE,
+                this.getX(), this.getY() + 0.65D, this.getZ(),
+                36, 1.4D, 0.55D, 1.4D, 0.08D
+        );
+    }
+
+    private boolean tryBlinkNearTarget(LivingEntity target) {
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return false;
+        }
+        BlockPos origin = target.blockPosition();
+        for (int attempt = 0; attempt < 12; attempt++) {
+            int dx = this.random.nextInt(5) - 2;
+            int dy = this.random.nextInt(3) - 1;
+            int dz = this.random.nextInt(5) - 2;
+            if (dx == 0 && dz == 0) {
+                continue;
+            }
+            BlockPos dest = origin.offset(dx, dy, dz);
+            if (WalkNodeEvaluator.getPathTypeStatic(this, dest) != PathType.WALKABLE) {
+                continue;
+            }
+            double shiftX = dest.getX() + 0.5D - this.getX();
+            double shiftY = dest.getY() - this.getY();
+            double shiftZ = dest.getZ() + 0.5D - this.getZ();
+            if (!serverLevel.noCollision(this, this.getBoundingBox().move(shiftX, shiftY, shiftZ))) {
+                continue;
+            }
+
+            serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 0.5D, this.getZ(),
+                    20, 0.3D, 0.4D, 0.3D, 0.1D);
+            serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.9F, 0.9F);
+
+            this.moveTo(dest.getX() + 0.5D, dest.getY(), dest.getZ() + 0.5D, this.getYRot(), this.getXRot());
+            this.getNavigation().stop();
+
+            serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 0.5D, this.getZ(),
+                    24, 0.3D, 0.4D, 0.3D, 0.12D);
+            serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.95F, 1.05F);
+            return true;
+        }
+        return false;
+    }
+
     public void snapToBlock(BlockPos pos, @Nullable Direction dir) {
         if (dir == null || dir.getAxis() == Direction.Axis.Y) {
             dir = Direction.from2DDataValue(this.getRandom().nextInt(4));
@@ -360,6 +518,28 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
 
         ItemStack stack = player.getItemInHand(hand);
 
+        // 0. Tamed Mimic repair / feeding to heal (only when injured & holding matching material)
+        if (this.isTamed() && !player.isShiftKeyDown()
+                && MimicConfig.isEnableTamedFeedHeal()
+                && this.getHealth() < this.getMaxHealth()
+                && this.isHealItem(stack)) {
+            if (!this.level().isClientSide()) {
+                float healAmt = this.getVariant() == MimicVariant.ENDER_CHEST ? 10.0F : 8.0F;
+                this.heal(healAmt);
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+                this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                        SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.75F, 0.9F);
+                if (this.level() instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                            this.getX(), this.getY() + 0.7D, this.getZ(),
+                            8, 0.35D, 0.3D, 0.35D, 0.02D);
+                }
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide());
+        }
+
         // 1. Tamed sit / stand toggle via Shift + Right-click
         if (this.isTamed() && player.isShiftKeyDown()) {
             if (!this.level().isClientSide()) {
@@ -384,6 +564,8 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
             if (!this.level().isClientSide()) {
                 this.setLocked(true);
                 this.setTarget(null);
+                this.playerLookTicks = 0;
+                this.playerLooking = null;
                 this.snapToBlock(this.blockPosition(), Direction.fromYRot(this.getYRot()));
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
@@ -396,6 +578,9 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
                     serverLevel.sendParticles(ParticleTypes.CRIT,
                             this.getX(), this.getY() + 0.65D, this.getZ(),
                             10, 0.3D, 0.25D, 0.3D, 0.05D);
+                }
+                if (player instanceof ServerPlayer serverPlayer) {
+                    MimicAdvancements.award(serverPlayer, MimicAdvancements.LOCK_MIMIC, "locked");
                 }
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
@@ -425,10 +610,12 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
-                // Broadcast vanilla heart particles to all tracking clients
                 this.level().broadcastEntityEvent(this, (byte) 7);
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 0.85F, 1.25F);
+                if (player instanceof ServerPlayer serverPlayer) {
+                    MimicAdvancements.award(serverPlayer, MimicAdvancements.TAME_MIMIC, "tamed");
+                }
             }
             return InteractionResult.sidedSuccess(this.level().isClientSide());
         }
@@ -457,6 +644,16 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         }
 
         return InteractionResult.PASS;
+    }
+
+    private boolean isHealItem(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (this.getVariant() == MimicVariant.ENDER_CHEST) {
+            return stack.is(Items.CHORUS_FRUIT) || stack.is(Items.ENDER_PEARL) || stack.is(Items.OBSIDIAN);
+        }
+        return stack.is(ItemTags.PLANKS) || stack.is(ItemTags.LOGS);
     }
 
     @Override
@@ -488,19 +685,41 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
     }
 
     @Override
+    public boolean fireImmune() {
+        return this.getVariant() == MimicVariant.ENDER_CHEST || super.fireImmune();
+    }
+
+    @Override
+    public boolean canDrownInFluidType(FluidType type) {
+        // Enchanted chests/barrels do not drown in Shipwrecks or Ocean Ruins!
+        return false;
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         if (this.isInvulnerableTo(source)) {
             return false;
         }
 
-        // Extra damage when attacked with any axe
+        // Variant-specific tool weakness:
+        // Ender Chest Mimic (obsidian) takes bonus damage from PICKAXES; wooden variants take bonus damage from AXES!
         if (source.getDirectEntity() instanceof LivingEntity attacker) {
             ItemStack weapon = attacker.getMainHandItem();
-            if (weapon.getItem() instanceof AxeItem || weapon.is(ItemTags.AXES)) {
-                amount *= (float) MimicConfig.getAxeDamageMultiplier();
-                if (!this.level().isClientSide()) {
-                    this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                            SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.55F, 1.25F);
+            if (this.getVariant() == MimicVariant.ENDER_CHEST) {
+                if (weapon.getItem() instanceof PickaxeItem || weapon.is(ItemTags.PICKAXES)) {
+                    amount *= (float) MimicConfig.getEnderPickaxeDamageMultiplier();
+                    if (!this.level().isClientSide()) {
+                        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                                SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 0.75F, 0.9F);
+                    }
+                }
+            } else {
+                if (weapon.getItem() instanceof AxeItem || weapon.is(ItemTags.AXES)) {
+                    amount *= (float) MimicConfig.getAxeDamageMultiplier();
+                    if (!this.level().isClientSide()) {
+                        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                                SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.55F, 1.25F);
+                    }
                 }
             }
         }
@@ -522,6 +741,16 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         }
 
         return super.hurt(source, amount);
+    }
+
+    @Override
+    public void die(DamageSource damageSource) {
+        super.die(damageSource);
+        if (!this.level().isClientSide()
+                && this.getVariant() == MimicVariant.ENDER_CHEST
+                && damageSource.getEntity() instanceof ServerPlayer killer) {
+            MimicAdvancements.award(killer, MimicAdvancements.KILL_ENDER_MIMIC, "killed_ender");
+        }
     }
 
     @Override
@@ -563,7 +792,10 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
             return;
         }
 
-        ResourceKey<LootTable> lootKey = ResourceKey.create(Registries.LOOT_TABLE, MimicConfig.getDefaultLootTableId());
+        ResourceLocation lootLoc = this.getVariant() == MimicVariant.ENDER_CHEST
+                ? MimicConfig.getEnderLootTableId()
+                : MimicConfig.getDefaultLootTableId();
+        ResourceKey<LootTable> lootKey = ResourceKey.create(Registries.LOOT_TABLE, lootLoc);
         LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable(lootKey);
         LootParams params = new LootParams.Builder(serverLevel)
                 .withParameter(LootContextParams.ORIGIN, this.position())
@@ -577,54 +809,65 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
     }
 
     /**
-     * Absorbs items from a single chest block, removes the chest, and snaps into its position & facing.
+     * Absorbs a supported container block (vanilla or modded Chest, Barrel, Trapped Chest, or Ender Chest),
+     * sets the matching MimicVariant and disguised block ID, removes the block, and snaps into place.
      *
-     * @param pos                   The chest block position.
-     * @param forceMarkLootHandled  If true, marks loot as generated even when the chest was empty
-     *                              (used when replacing structure chests that already had their own loot table).
-     * @param playSitAnimation      If true, plays the sitting transition animation; false stays silently disguised.
+     * Note: Ender Chests store items on the player, not in the block entity — converting an Ender Chest
+     * never deletes player items and instead leaves hasAlreadyGeneratedLoot=false so the Ender Mimic
+     * rolls its dedicated ender_mimic_loot table!
      */
-    public boolean consumeChest(BlockPos pos, boolean forceMarkLootHandled, boolean playSitAnimation) {
+    public boolean consumeContainer(
+            BlockPos pos,
+            boolean forceMarkLootHandled,
+            boolean playSitAnimation,
+            boolean allowTrapped,
+            boolean allowEnder,
+            boolean allowBarrel
+    ) {
         BlockState state = this.level().getBlockState(pos);
-        if (!state.is(Blocks.CHEST)) {
+        MimicVariant detected = MimicContainerHelper.detectVariant(state, allowTrapped, allowEnder, allowBarrel);
+        if (detected == null) {
             return false;
-        }
-        if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-            return false;
-        }
-
-        BlockEntity blockEntity = this.level().getBlockEntity(pos);
-        if (!(blockEntity instanceof BaseContainerBlockEntity container)) {
-            return false;
-        }
-
-        // Unpack any pending structure loot table before transferring items
-        if (blockEntity instanceof RandomizableContainerBlockEntity randomizable) {
-            randomizable.unpackLootTable(null);
         }
 
         boolean absorbedAny = false;
-        for (int i = 0; i < container.getContainerSize(); i++) {
-            ItemStack item = container.getItem(i);
-            if (!item.isEmpty()) {
-                this.addItem(item.copy());
-                container.setItem(i, ItemStack.EMPTY);
-                absorbedAny = true;
+        if (detected != MimicVariant.ENDER_CHEST) {
+            BlockEntity blockEntity = this.level().getBlockEntity(pos);
+            if (blockEntity instanceof RandomizableContainerBlockEntity randomizable) {
+                randomizable.unpackLootTable(null);
+            }
+            if (blockEntity instanceof Container container) {
+                for (int i = 0; i < container.getContainerSize(); i++) {
+                    ItemStack item = container.getItem(i);
+                    if (!item.isEmpty()) {
+                        this.addItem(item.copy());
+                        container.setItem(i, ItemStack.EMPTY);
+                        absorbedAny = true;
+                    }
+                }
+            } else if (!(blockEntity instanceof BaseContainerBlockEntity)) {
+                return false;
             }
         }
+
+        this.setVariant(detected);
+        this.setDisguisedBlockId(MimicContainerHelper.getBlockIdString(state));
 
         if (absorbedAny || forceMarkLootHandled) {
             this.hasAlreadyGeneratedLoot = true;
             this.setPersistenceRequired();
         }
 
-        Direction chestFacing = state.getOptionalValue(ChestBlock.FACING).orElse(Direction.NORTH);
-        if (chestFacing.getAxis() == Direction.Axis.Y) {
-            chestFacing = Direction.NORTH;
-        }
+        Direction facing = MimicContainerHelper.extractHorizontalFacing(state);
+        boolean wasWaterlogged = state.hasProperty(BlockStateProperties.WATERLOGGED)
+                && state.getValue(BlockStateProperties.WATERLOGGED);
+        this.level().setBlock(
+                pos,
+                wasWaterlogged ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(),
+                Block.UPDATE_ALL
+        );
 
-        this.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        this.snapToBlock(pos, chestFacing);
+        this.snapToBlock(pos, facing);
         if (playSitAnimation) {
             this.setStealth(true);
         } else {
@@ -641,9 +884,11 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         ContainerHelper.saveAllItems(tag, this.heldItems, this.registryAccess());
         tag.putBoolean("Tamed", this.isTamed());
         tag.putBoolean("Locked", this.isLocked());
-        tag.putBoolean("Angry", this.entityData.get(IS_ANGRY));
+        tag.putBoolean("Angry", this.isAngryRaw());
         tag.putBoolean("Stealth", this.isStealthRaw());
         tag.putInt("StealthFacing", this.entityData.get(STEALTH_FACING));
+        tag.putString("Variant", this.getVariant().getSerializedName());
+        tag.putString("DisguisedBlock", this.getDisguisedBlockId());
         tag.putBoolean("GeneratedLoot", this.hasAlreadyGeneratedLoot);
         tag.putBoolean("HasBeenEmptied", this.hasBeenEmptied);
         tag.putInt("ScaredTicks", this.scaredTicks);
@@ -665,6 +910,12 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         if (tag.contains("StealthFacing")) {
             this.entityData.set(STEALTH_FACING, tag.getInt("StealthFacing"));
         }
+        if (tag.contains("Variant")) {
+            this.setVariant(MimicVariant.byName(tag.getString("Variant")));
+        }
+        if (tag.contains("DisguisedBlock")) {
+            this.setDisguisedBlockId(tag.getString("DisguisedBlock"));
+        }
         this.hasAlreadyGeneratedLoot = tag.getBoolean("GeneratedLoot");
         this.hasBeenEmptied = tag.getBoolean("HasBeenEmptied");
         this.scaredTicks = tag.getInt("ScaredTicks");
@@ -675,7 +926,28 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         }
     }
 
-    // ---- Ownership ----
+    // ---- Ownership & Variants ----
+
+    public MimicVariant getVariant() {
+        return MimicVariant.byId(this.entityData.get(VARIANT));
+    }
+
+    public void setVariant(MimicVariant variant) {
+        this.entityData.set(VARIANT, variant.getId());
+    }
+
+    public String getDisguisedBlockId() {
+        return this.entityData.get(DISGUISED_BLOCK);
+    }
+
+    public void setDisguisedBlockId(String blockId) {
+        this.entityData.set(DISGUISED_BLOCK, blockId != null ? blockId : "minecraft:chest");
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return Component.translatable(this.getVariant().getEntityNameKey());
+    }
 
     @Nullable
     public UUID getOwnerUuid() {
@@ -718,12 +990,12 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
 
     @Override
     public void push(Entity entity) {
-        // Immovable like a chest
+        // Immovable like a container block
     }
 
     @Override
     public void push(double x, double y, double z) {
-        // Immovable like a chest
+        // Immovable like a container block
     }
 
     @Override
@@ -749,7 +1021,6 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         if (this.isTamed() || this.isLocked() || this.isPersistenceRequired()) {
             return false;
         }
-        // Keep Mimics alive like real treasure chests until all items have been taken out
         if (!this.isEmpty() || !this.hasBeenEmptied) {
             return false;
         }
@@ -759,20 +1030,23 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
         if (!this.isStealthRaw()) {
-            this.playSound(SoundEvents.WOOD_STEP, 0.2F, 0.95F);
+            SoundEvent step = this.getVariant() == MimicVariant.ENDER_CHEST
+                    ? SoundEvents.STONE_STEP
+                    : SoundEvents.WOOD_STEP;
+            this.playSound(step, 0.2F, 0.95F);
         }
     }
 
     @Nullable
     @Override
     protected SoundEvent getHurtSound(DamageSource damageSource) {
-        return SoundEvents.WOOD_HIT;
+        return this.getVariant().getHurtSound();
     }
 
     @Nullable
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WOOD_BREAK;
+        return this.getVariant().getDeathSound();
     }
 
     // ---- State Accessors & Mutators ----
@@ -800,7 +1074,6 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
     public boolean isStealth() {
         boolean flag = this.entityData.get(IS_STEALTH);
         if (!flag && this.getUpDownTick() > 0) {
-            // Still transitioning from sitting to standing
             return true;
         }
         return flag;
@@ -899,9 +1172,10 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         if (this.hasCustomName()) {
             return this.getCustomName();
         }
+        MimicVariant variant = this.getVariant();
         return Component.translatable(this.isTamed()
-                ? "container.asutorokos_mimic.tamed_mimic"
-                : "container.asutorokos_mimic.mimic");
+                ? variant.getTamedContainerKey()
+                : variant.getWildContainerKey());
     }
 
     @Nullable
@@ -913,12 +1187,13 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
                 this.playerLookTicks = MimicConfig.getStealthRevealDelayTicks();
             }
         }
-        return new MimicMenu(
-                this.isTamed() ? ModMenus.TAMED_MIMIC.get() : ModMenus.EVIL_MIMIC.get(),
-                containerId,
-                playerInventory,
-                this
-        );
+        if (this.isTamed()) {
+            return new MimicMenu(ModMenus.TAMED_MIMIC.get(), containerId, playerInventory, this);
+        }
+        if (this.getVariant() == MimicVariant.ENDER_CHEST) {
+            return new MimicMenu(ModMenus.ENDER_MIMIC.get(), containerId, playerInventory, this);
+        }
+        return new MimicMenu(ModMenus.EVIL_MIMIC.get(), containerId, playerInventory, this);
     }
 
     private void closeViewerContainer(@Nullable Player player) {
@@ -936,7 +1211,7 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
             this.entityData.set(OPEN_CLOSE_TICK, 13);
             this.entityData.set(IS_OPEN, true);
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.5F,
+                    this.getVariant().getOpenSound(), SoundSource.BLOCKS, 0.5F,
                     this.random.nextFloat() * 0.1F + 0.9F);
         }
     }
@@ -951,7 +1226,7 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
                     this.entityData.set(OPEN_CLOSE_TICK, 10);
                 }
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                        SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5F,
+                        this.getVariant().getCloseSound(), SoundSource.BLOCKS, 0.5F,
                         this.random.nextFloat() * 0.1F + 0.9F);
             }
         }

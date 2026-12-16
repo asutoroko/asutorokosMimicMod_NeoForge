@@ -6,7 +6,8 @@
     "MixinEndCityPiece",
     "MixinIglooPiece",
     "MixinMonsterRoomFeature",
-    "MixinStructurePiece"
+    "MixinStructurePiece",
+    "MixinStructureTemplate"
   ],
   "client": [],
   "injectors": {

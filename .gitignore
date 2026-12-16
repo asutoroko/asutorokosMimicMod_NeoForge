@@ -86,3 +86,13 @@ $RECYCLE.BIN/
 repo/
 !**/src/**/repo/
 **/*.bbmodel.bak
+**/*.psd
+**/*.ase
+**/*.aseprite
+**/*.xcf
+**/*.kra
+/shaderpacks/
+/resourcepacks/
+/defaultconfigs/
+/downloads/
+/natives-*/

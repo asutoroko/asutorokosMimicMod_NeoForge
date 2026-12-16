@@ -6,11 +6,12 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-credits="Inspired by Luke Graham Landry's Mimic Mod (MIT License). Original model/animation/texture assets by Redrix and EpicNecromancer1."
+logoFile="asutorokos_mimic.png"
+credits="Inspired by Luke Graham Landry's Mimic Mod (MIT License). Original base chest model/animation/texture assets by Redrix and EpicNecromancer1."
 authors="Asutoroko (iku)"
 description='''
-Adds stealthy Mimics disguised as chests across dungeon and structure loot rooms!
-Lock them with a Mimic Lock, tame them into loyal portable-storage companions with a Mimic Key, or awaken a chest with a Mimic Heart.
+Adds stealthy Mimics (Chest, Barrel, Trapped Chest, and Ender Chest variants) disguised across classic and 1.21.1 structures, with modded container compatibility!
+Lock them with a Mimic Lock, tame them into loyal portable-storage companions with a Mimic Key, or awaken a container with a Mimic Heart.
 '''
 
 [[mixins]]

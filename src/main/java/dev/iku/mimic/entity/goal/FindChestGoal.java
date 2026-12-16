@@ -1,15 +1,15 @@
 package dev.iku.mimic.entity.goal;
 
+import dev.iku.mimic.config.MimicConfig;
 import dev.iku.mimic.entity.MimicEntity;
+import dev.iku.mimic.util.MimicContainerHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.ai.goal.MoveToBlockGoal;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.ChestType;
 
 public class FindChestGoal extends MoveToBlockGoal {
     private final MimicEntity mimic;
@@ -21,7 +21,7 @@ public class FindChestGoal extends MoveToBlockGoal {
 
     @Override
     public boolean canUse() {
-        return !this.mimic.isAngry()
+        return !this.mimic.isAngryRaw()
                 && !this.mimic.isTamed()
                 && !this.mimic.isLocked()
                 && !this.mimic.isStealthRaw()
@@ -30,7 +30,7 @@ public class FindChestGoal extends MoveToBlockGoal {
 
     @Override
     public boolean canContinueToUse() {
-        return !this.mimic.isAngry()
+        return !this.mimic.isAngryRaw()
                 && !this.mimic.isTamed()
                 && !this.mimic.isLocked()
                 && !this.mimic.isStealthRaw()
@@ -48,9 +48,8 @@ public class FindChestGoal extends MoveToBlockGoal {
         super.stop();
         if (this.blockPos != null && this.isReachedTarget()) {
             BlockState state = this.mimic.level().getBlockState(this.blockPos);
-            if (state.is(Blocks.CHEST)
-                    && (!state.hasProperty(ChestBlock.TYPE) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE)) {
-                Direction facing = state.getOptionalValue(ChestBlock.FACING).orElse(Direction.NORTH);
+            if (MimicContainerHelper.detectVariant(state, false, false, MimicConfig.isEnableBarrelMimicSpawns()) != null) {
+                Direction facing = MimicContainerHelper.extractHorizontalFacing(state);
                 this.mimic.snapToBlock(this.blockPos.above(), facing);
             }
         }
@@ -63,12 +62,13 @@ public class FindChestGoal extends MoveToBlockGoal {
             return false;
         }
         BlockState state = level.getBlockState(pos);
-        if (!state.is(Blocks.CHEST)) {
+        // Wild Mimics can seek out regular/modded chests and barrels (never trapped chests or ender chests)
+        if (MimicContainerHelper.detectVariant(state, false, false, MimicConfig.isEnableBarrelMimicSpawns()) == null) {
             return false;
         }
-        if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-            return false;
+        if (state.getBlock() instanceof ChestBlock) {
+            return ChestBlockEntity.getOpenCount(level, pos) < 1;
         }
-        return ChestBlockEntity.getOpenCount(level, pos) < 1;
+        return true;
     }
 }

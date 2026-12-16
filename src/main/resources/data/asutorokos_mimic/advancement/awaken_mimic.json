@@ -1,0 +1,23 @@
+{
+  "parent": "asutorokos_mimic:root",
+  "display": {
+    "icon": {
+      "id": "asutorokos_mimic:mimic_heart"
+    },
+    "title": {
+      "translate": "advancement.asutorokos_mimic.awaken_mimic.title"
+    },
+    "description": {
+      "translate": "advancement.asutorokos_mimic.awaken_mimic.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "awakened": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

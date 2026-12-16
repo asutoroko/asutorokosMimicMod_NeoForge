@@ -24,6 +24,7 @@ public final class MimicClient {
     @SubscribeEvent
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.EVIL_MIMIC.get(), MimicChestScreen::createEvil);
+        event.register(ModMenus.ENDER_MIMIC.get(), MimicChestScreen::createEnder);
         event.register(ModMenus.TAMED_MIMIC.get(), MimicChestScreen::createTamed);
     }
 }
