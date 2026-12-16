@@ -1,8 +1,16 @@
-### Gradle ###
-.gradle
+### Gradle & Java ###
+.gradle/
 build/
-!gradle/wrapper/gradle-wrapper.jar
 !**/src/**/build/
+gradle-app.setting
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.war
+*.ear
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
 
 ### IntelliJ IDEA ###
 .idea/
@@ -11,7 +19,6 @@ build/
 *.ipr
 out/
 !**/src/**/out/
-
 .run/
 
 ### Eclipse ###
@@ -20,21 +27,62 @@ out/
 .eclipse/
 .factorypath
 .project
-.settings
+.settings/
 .springBeans
 .sts4-cache
 bin/
 !**/src/**/bin/
 
-### VS Code ###
+### VS Code & Other Editors ###
 .vscode/
+*.code-workspace
+.fleet/
+*.swp
+*.swo
+*.tmp
+*.bak
+*~
 
-### Mac OS ###
+### Local Environment & AI Tooling ###
+local.properties
+.env
+.env.*
+.cursor/
+.claude/
+.gemini/
+
+### OS Files (Windows / macOS / Linux) ###
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
 .DS_Store
+._*
+.Spotlight-V100
+.Trashes
 
-### Minecraft Modding ###
-run/
+### Minecraft Modding & Runtime ###
+/run/
+/run-*/
 !**/src/**/run/
+/logs/
+/crash-reports/
+/saves/
+/screenshots/
+/mods/
+/config/
+/eula.txt
+/server.properties
+/ops.json
+/whitelist.json
+/banned-ips.json
+/banned-players.json
+/usercache.json
+/usernamecache.json
+*.log
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+**/*.bbmodel.bak

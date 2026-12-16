@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.iku.mimic.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "MixinEndCityPiece",
+    "MixinIglooPiece",
+    "MixinMonsterRoomFeature",
+    "MixinStructurePiece"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

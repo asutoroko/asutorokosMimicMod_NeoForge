@@ -1,0 +1,28 @@
+{
+  "itemGroup.asutorokos_mimic": "Asutoroko's Mimic Mod",
+
+  "item.asutorokos_mimic.mimic_key": "Mimic Key",
+  "item.asutorokos_mimic.mimic_lock": "Mimic Lock",
+  "item.asutorokos_mimic.mimic_heart": "Mimic Heart",
+  "item.asutorokos_mimic.mimic_spawn_egg": "Mimic Spawn Egg",
+
+  "block.asutorokos_mimic.mimic_spawner": "Mimic Spawner",
+
+  "entity.asutorokos_mimic.mimic": "Mimic",
+
+  "container.asutorokos_mimic.mimic": "Chest",
+  "container.asutorokos_mimic.tamed_mimic": "Tamed Mimic",
+
+  "message.asutorokos_mimic.no_open_standing": "Only sitting mimics may be opened.",
+  "message.asutorokos_mimic.locked_cannot_tame": "A locked mimic cannot be tamed.",
+  "message.asutorokos_mimic.heart_awakening": "The chest shudders with an eerie heartbeat...",
+  "message.asutorokos_mimic.heart_already_converting": "This chest is already awakening.",
+  "message.asutorokos_mimic.heart_single_chest_only": "Mimic Heart can only be used on a single chest.",
+  "message.asutorokos_mimic.not_owner": "This mimic belongs to someone else.",
+
+  "tooltip.asutorokos_mimic.mimic_key": "Right-click an unlocked wild Mimic to tame it into a portable storage companion.",
+  "tooltip.asutorokos_mimic.mimic_lock": "Right-click a wild Mimic to lock its mouth shut so you can safely loot it (it may try to flee!).",
+  "tooltip.asutorokos_mimic.mimic_heart": "Shift + Right-click a single chest to transform it into a Mimic after 4 seconds.",
+
+  "config.jade.plugin_asutorokos_mimic.mimic_disguise": "Mimic Stealth Disguise"
+}

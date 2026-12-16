@@ -1,0 +1,28 @@
+{
+  "itemGroup.asutorokos_mimic": "Asutoroko 的宝箱怪模组",
+
+  "item.asutorokos_mimic.mimic_key": "模仿者钥匙",
+  "item.asutorokos_mimic.mimic_lock": "模仿者之锁",
+  "item.asutorokos_mimic.mimic_heart": "模仿者之心",
+  "item.asutorokos_mimic.mimic_spawn_egg": "模仿者刷怪蛋",
+
+  "block.asutorokos_mimic.mimic_spawner": "模仿者生成标记",
+
+  "entity.asutorokos_mimic.mimic": "模仿者",
+
+  "container.asutorokos_mimic.mimic": "箱子",
+  "container.asutorokos_mimic.tamed_mimic": "驯服的模仿者",
+
+  "message.asutorokos_mimic.no_open_standing": "模仿者只能在坐下伪装时打开。",
+  "message.asutorokos_mimic.locked_cannot_tame": "锁定状态的模仿者无法被驯服。",
+  "message.asutorokos_mimic.heart_awakening": "箱子发出诡异的心跳，正在发生异变……",
+  "message.asutorokos_mimic.heart_already_converting": "这个箱子已经在转化中了。",
+  "message.asutorokos_mimic.heart_single_chest_only": "模仿者之心只能对单个箱子使用。",
+  "message.asutorokos_mimic.not_owner": "这只模仿者不属于你。",
+
+  "tooltip.asutorokos_mimic.mimic_key": "右键未锁定的野生模仿者即可驯服，驯服后可跟随并坐下作为便携箱子。",
+  "tooltip.asutorokos_mimic.mimic_lock": "右键野生模仿者锁住它的嘴并安全取物（取物时有几率惊慌逃跑）。",
+  "tooltip.asutorokos_mimic.mimic_heart": "潜行右键单个箱子，4 秒后将其转化为模仿者。",
+
+  "config.jade.plugin_asutorokos_mimic.mimic_disguise": "模仿者潜伏伪装"
+}
