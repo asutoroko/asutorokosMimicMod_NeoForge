@@ -205,7 +205,7 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
                         && !(target instanceof Player p && p.isCreative())
                         && !target.isSpectator()
         ));
-        this.goalSelector.addGoal(2, new MimicChaseGoal(this, 0.65D, 16));
+        this.goalSelector.addGoal(2, new MimicChaseGoal(this, 0.72D, 24));
         this.goalSelector.addGoal(2, new MimicAttackGoal(this));
         this.goalSelector.addGoal(2, new LockedPanicGoal(this, 0.65D));
 
@@ -298,16 +298,17 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
             }
 
             // Wild Mimics get tired of wandering and disguise themselves as a chest
-            if (!this.isAngry() && !this.isStealthRaw() && !this.isTamed() && !this.isLocked()
-                    && this.getAttackTick() == 0
+            if (!this.isAngryRaw() && !this.isStealthRaw() && !this.isTamed() && !this.isLocked()
+                    && this.getAttackTick() == 0 && this.getUpDownTick() == 0 && this.playerLookTicks == 0
                     && this.getRandom().nextInt(BORED_OF_WANDERING_CHANCE) == 0) {
                 this.snapToBlock(this.blockPosition(), Direction.fromYRot(this.getYRot()));
                 this.setStealth(true);
             }
 
             // Wild Mimics freeze into stealth when a survival player approaches within 10 blocks
-            if (!this.isAngry() && !this.isStealthRaw() && !this.isTamed() && !this.isLocked()
-                    && this.getAttackTick() == 0
+            // IMPORTANT: check isAngryRaw() and getUpDownTick() == 0 so an awakened Mimic never re-freezes mid-standup!
+            if (!this.isAngryRaw() && !this.isStealthRaw() && !this.isTamed() && !this.isLocked()
+                    && this.getAttackTick() == 0 && this.getUpDownTick() == 0 && this.playerLookTicks == 0
                     && this.getRandom().nextInt(5) == 0) {
                 AABB detectBox = this.getBoundingBox().inflate(10.0D);
                 for (Player nearby : this.level().players()) {
@@ -805,6 +806,10 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         return flag;
     }
 
+    public boolean isAngryRaw() {
+        return this.entityData.get(IS_ANGRY);
+    }
+
     public boolean isAngry() {
         boolean flag = this.entityData.get(IS_ANGRY);
         if (flag && this.isStealth()) {
@@ -852,7 +857,7 @@ public class MimicEntity extends PathfinderMob implements GeoEntity, MenuProvide
         if (!wasStealth && stealth) {
             this.entityData.set(UP_DOWN_TICK, 20);
         } else if (wasStealth && !stealth) {
-            this.entityData.set(UP_DOWN_TICK, 16);
+            this.entityData.set(UP_DOWN_TICK, 10);
             this.entityData.set(IS_OPEN, false);
             this.entityData.set(OPEN_CLOSE_TICK, 0);
         }

@@ -20,6 +20,11 @@ public class MimicChaseGoal extends Goal {
     }
 
     @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
     public boolean canUse() {
         return this.mimic.isAngry() && this.mimic.hasTarget();
     }

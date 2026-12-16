@@ -23,6 +23,11 @@ public class EatChestGoal extends Goal {
     }
 
     @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
     public boolean canUse() {
         if (this.mimic.isAngry() || this.mimic.isTamed() || this.mimic.isStealthRaw() || this.mimic.isLocked()) {
             return false;
